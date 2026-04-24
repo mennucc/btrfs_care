@@ -28,6 +28,12 @@ Control the log format (default \fItext\fP).
 Rotate the log when it exceeds \fISIZE\fP bytes (accepts suffixes such as
 \(lq10MiB\(rq, keeps up to four backups).
 .TP
+.BR --email-to " " \fIADDRESS\fP
+Send a notification to \fIADDRESS\fP when Btrfs errors or warnings are detected.
+The program tries the local \fBsendmail\fP command first and falls back to SMTP on
+localhost port 25 if \fBsendmail\fP is unavailable or fails. The packaged systemd
+service uses \fB--email-to root\fP by default.
+.TP
 .BR --test-debug
 Force \fB--no-act\fP, prepend the bundled \fIfakebin/\fP directory to PATH, and
 skip root checks so you can exercise the workflow without touching
@@ -49,7 +55,8 @@ must be between 0 and 100. Ignored when a non-auto balance mode is selected.
 Helper fixtures used by \fB--test-debug\fP.
 .TP
 .I /lib/systemd/system/btrfs_care.service
-Systemd unit that runs \fBbtrfs_care\fP on demand.
+Systemd unit that runs \fBbtrfs_care\fP on demand with logging enabled and
+notifications sent to the local \fIroot\fP recipient.
 .TP
 .I /lib/systemd/system/btrfs_care.timer
 Timer unit that can schedule periodic maintenance.

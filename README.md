@@ -119,12 +119,14 @@ AUTO_BALANCE_THRESHOLD_DEFAULT = 15.0
 
 Every run scans recent kernel logs for Btrfs warnings/errors on each device, maps the reported `root` IDs back to their subvolume paths, and prints the affected files. While a scrub/balance is in progress, the script also tails `journalctl -k` so new warnings show up immediately. To persist those findings, pass `--log /path/to/log`; add `--log-format json` if you prefer structured entries instead of the default text summary, and optionally `--log-rotate 10MiB` (accepts size suffixes like k/MB/MiB) to keep the log bounded with up to four backups.
 
+To notify an administrator when Btrfs events are found, pass `--email-to ADDRESS`. The script first tries the local `sendmail` command and falls back to SMTP on `localhost:25` if `sendmail` is unavailable or fails. The packaged systemd service enables this by default with `--email-to root`, so local mail aliases can route alerts to the right administrator.
+
 ### Tests
 
 A growing test suite covers both the parser helpers and an end-to-end CLI run against the `fakebin/` fixtures. Run everything with:
 
 ```bash
-python3 -m unittest tests.test_journal tests.test_cli
+python3 -m unittest tests.test_journal tests.test_cli tests.test_email
 ```
 
 The CLI tests invoke `python3 btrfs_care --test-debug` under the hood, so they don’t need sudo or live disks. Add more cases alongside these whenever you touch logging, argument parsing, or fixture behavior.
@@ -262,7 +264,7 @@ Add to root's crontab (`sudo crontab -e`):
 
 ### Systemd Timer
 
-Copy the service/timer definitions from `systemd/btrfs_care.service` and `systemd/btrfs_care.timer` into `/etc/systemd/system/`. The service runs `btrfs_care --log /var/log/btrfs_care.log --log-format json --log-rotate 10MiB`; adjust thresholds or rotation strategy as needed.
+Copy the service/timer definitions from `systemd/btrfs_care.service` and `systemd/btrfs_care.timer` into `/etc/systemd/system/`. The service runs `btrfs_care --log /var/log/btrfs_care.log --log-rotate 10MiB --email-to root`; adjust thresholds, log format, rotation strategy, or notification recipient as needed.
 
 Enable and start:
 
