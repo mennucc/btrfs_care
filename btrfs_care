@@ -3,7 +3,7 @@
 Automatic maintenance script for Btrfs filesystems.
 Performs scrub and balance on all mounted Btrfs partitions.
 """
-## also published as Claude Artifact 
+## also published as Claude Artifact
 # https://claude.ai/public/artifacts/a178507e-afac-45f9-ba32-bb29d767f17a
 
 ## my private discussion with claude.ai
@@ -81,7 +81,7 @@ def parse_args():
         help='Echo btrfs commands instead of executing them (dry-run).'
     )
     parser.add_argument(
-        '--scrub-max-age-days','--SMAD', 
+        '--scrub-max-age-days','--SMAD',
         type=int,
         default=SCRUB_MAX_AGE_DAYS,
         metavar='DAYS',
@@ -114,7 +114,7 @@ def parse_args():
         help='Run in test mode: enable --no-act, use fakebin/ commands, and bypass root checks.'
     )
     parser.add_argument(
-        '--balance', '-B', 
+        '--balance', '-B',
         choices=('no', 'auto', 'soft', 'full'),
         default='auto',
         help=(f"Balance strategy: 'auto' runs only when free space is below "
@@ -123,7 +123,7 @@ def parse_args():
               "and 'no' disables balance (default: auto).")
     )
     parser.add_argument(
-        '--auto-balance-threshold', '--ABT', 
+        '--auto-balance-threshold', '--ABT',
         type=float,
         metavar='PCT',
         default=None,
@@ -133,20 +133,20 @@ def parse_args():
 
 #################
 
-unix_locale_envs = ( 'LANG' , 
-  'LANGUAGE' , 
-  'LC_CTYPE' , 
-  'LC_NUMERIC' , 
-  'LC_TIME' , 
-  'LC_COLLATE' , 
-  'LC_MONETARY' , 
-  'LC_MESSAGES' , 
-  'LC_PAPER' , 
-  'LC_NAME' , 
-  'LC_ADDRESS' , 
-  'LC_TELEPHONE' , 
-  'LC_MEASUREMENT' , 
-  'LC_IDENTIFICATION' , 
+unix_locale_envs = ( 'LANG' ,
+  'LANGUAGE' ,
+  'LC_CTYPE' ,
+  'LC_NUMERIC' ,
+  'LC_TIME' ,
+  'LC_COLLATE' ,
+  'LC_MONETARY' ,
+  'LC_MESSAGES' ,
+  'LC_PAPER' ,
+  'LC_NAME' ,
+  'LC_ADDRESS' ,
+  'LC_TELEPHONE' ,
+  'LC_MEASUREMENT' ,
+  'LC_IDENTIFICATION' ,
   'LC_ALL' )
 
 def no_lang_env():
@@ -246,21 +246,21 @@ def parse_btrfs_usage_k(mountpoint, uuid):
 
     now, hostname = _now_host()
     return {
-        "timestamp" : now, 
+        "timestamp" : now,
         "host" : hostname,
         "device" : mountpoint,
         "uuid" : uuid,
-        'type': 'metadata', 
+        'type': 'metadata',
         "profile": profile,
         "size_kib": size_kib,
         "used_kib": used_kib,
         "free_kib": free_kib,
         "free_ratio": free_ratio,
     }, {
-        "timestamp" : now, 
+        "timestamp" : now,
         "host" : hostname,
         "device" : mountpoint,
-        'type': 'data', 
+        'type': 'data',
         "uuid" : uuid,
         "profile": data_profile,
         "size_kib": data_size_kib,
@@ -286,10 +286,10 @@ def human_size(kib):
     else:
         return f"{mib:.2f} MiB"
 
-    
+
 def metadata_allocation_info(target,
-                             uuid=None, 
-                             info = None, 
+                             uuid=None,
+                             info = None,
                              log=None, log_format=None, log_rotate=None,
                              ):
 
@@ -378,7 +378,7 @@ def fetch_btrfs_journal(max_lines=JOURNAL_MAX_LINES):
     ])
     ## to test...
     #out=open(os.path.expanduser('~/src/btrfs_care/btrfs_error_journalctl.txt')).read()
-    
+
     if rc != 0:
         print("⚠️  Unable to read kernel journal; skipping error scan.")
         return ""
@@ -617,6 +617,7 @@ class BtrfsJournalMonitor:
                 entry = _parse_btrfs_line(line, self.device_markers, self.device_token)
                 if not entry:
                     continue
+                self.error_occurred.set()
                 entry['mountpoint'] = self.mp_info.get('target')
                 entry['uuid'] = self.mp_info.get('uuid')
                 summary = _summarize_btrfs_entry(entry, self.subvol_map)
@@ -683,7 +684,7 @@ def extract_mountpoints_recursive(fs_entry, mountpoints):
             'target': fs_entry['target'],
             'source': fs_entry['source']
         })
-    
+
     if 'children' in fs_entry:
         for child in fs_entry['children']:
             extract_mountpoints_recursive(child, mountpoints)
@@ -717,16 +718,16 @@ def get_btrfs_mountpoints():
             check=True
         )
         data = json.loads(result.stdout)
-        
+
         all_mountpoints = []
         if 'filesystems' in data:
             for fs in data['filesystems']:
                 extract_mountpoints_recursive(fs, all_mountpoints)
-        
+
         # Filter duplicates based on UUID
         seen_uuids = set()
         unique_mountpoints = []
-        
+
         for mp in all_mountpoints:
             uuid = get_filesystem_uuid(mp['target'])
             if uuid and uuid not in seen_uuids:
@@ -743,7 +744,7 @@ def get_btrfs_mountpoints():
                     'source': mp['source'],
                     'uuid': None
                 })
-        
+
         return unique_mountpoints
     except subprocess.CalledProcessError as e:
         print(f"Error retrieving btrfs mountpoints: {e}")
@@ -765,7 +766,7 @@ def is_shutdown_in_progress():
             return True
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
-    
+
     # Method 2: Check systemd state
     try:
         result = subprocess.run(
@@ -778,11 +779,11 @@ def is_shutdown_in_progress():
             return True
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
-    
+
     # Method 3: Check for /run/systemd/shutdown/scheduled file
     if os.path.exists('/run/systemd/shutdown/scheduled'):
         return True
-    
+
     # Method 4: Check if runlevel is 0 or 6 (halt or reboot)
     try:
         result = subprocess.run(
@@ -795,7 +796,7 @@ def is_shutdown_in_progress():
             return True
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
-    
+
     return False
 
 def parse_scrub_status(mountpoint):
@@ -810,7 +811,7 @@ def parse_scrub_status(mountpoint):
             check=True,
             env=env
         )
-        
+
         status_text = result.stdout
         status_lines = status_text.split('\n')
 
@@ -820,8 +821,8 @@ def parse_scrub_status(mountpoint):
             'errors': False,
             'raw_output': status_text
         }
-                
-        
+
+
         # Check if scrub is running
         for line in status_lines:
             line_lower = line.lower().strip()
@@ -860,7 +861,7 @@ def parse_scrub_status(mountpoint):
         #print(status_text)
         #print(json.dumps(info,indent=2,default=str))
         return info
-        
+
     except subprocess.CalledProcessError as e:
         print(f"✗ Error when reading scrub status on {mountpoint} : {e}")
         if e.stderr:
@@ -871,19 +872,19 @@ def run_scrub(mp_info, max_age_days=SCRUB_MAX_AGE_DAYS):
     """Performs scrub on a btrfs mountpoint."""
     mountpoint = mp_info['target']
     uuid = mp_info.get('uuid', 'unknown')
-    
+
     print(f"\n{'='*60}")
     print(f"Starting scrub on: {mountpoint}")
     print(f"Device: {mp_info['source']}")
     print(f"UUID: {uuid}")
     print(f"{'='*60}")
-    
+
     # Check current scrub status
     info = parse_scrub_status(mountpoint)
     if not info:
         print("✗ Could not read scrub status")
         return False
-        
+
     status = info['status']
     # If scrub is running, skip
     if status == 'running':
@@ -892,7 +893,7 @@ def run_scrub(mp_info, max_age_days=SCRUB_MAX_AGE_DAYS):
             print("     and will end in ",info["time left"])
         print("   Skipping scrub and balance for this filesystem.")
         return 'skip'
-    
+
     # If scrub was aborted, resume it
     if 'resumable' ==  status:
         print("⚠️  Previous scrub was aborted. Resuming...")
@@ -907,13 +908,13 @@ def run_scrub(mp_info, max_age_days=SCRUB_MAX_AGE_DAYS):
             )
             print(result.stdout)
             print("✓ Scrub resumed and completed")
-            
+
             # Check for errors after resume
             info = parse_scrub_status(mountpoint)
             if info and info['errors']:
                 print("⚠️  WARNING: Scrub reported errors!")
                 return False
-            
+
             return True
         except subprocess.CalledProcessError as e:
             print(f"✗ Error resuming scrub: {e}")
@@ -922,20 +923,20 @@ def run_scrub(mp_info, max_age_days=SCRUB_MAX_AGE_DAYS):
             if e.stderr:
                 print(f"Stderr: {e.stderr}")
             return False
-    
+
     # Check if last scrub was recent
     if info['last_run']:
         age = datetime.now() - info['last_run']
         print(f"ℹ️  Last scrub: {info['last_run'].strftime('%Y-%m-%d %H:%M:%S')} ({age.days} days ago)")
-        
+
         if age.days < max_age_days:
             print(f"✓ Scrub is recent (< {max_age_days} days), skipping...")
-            
+
             # Check if there were errors in last scrub
             if info['errors']:
                 print("⚠️  WARNING: Last scrub reported errors!")
                 return False
-            
+
             return True
 
     # Run scrub
@@ -949,9 +950,9 @@ def run_scrub(mp_info, max_age_days=SCRUB_MAX_AGE_DAYS):
             check=True,
             env=env
         )
-        
+
         print(result.stdout)
-        
+
         # Check for errors in scrub
         if 'error' in result.stdout.lower() and 'no errors found' not in result.stdout.lower():
             # Look for error count
@@ -959,10 +960,10 @@ def run_scrub(mp_info, max_age_days=SCRUB_MAX_AGE_DAYS):
             if errors and int(errors.group(1)) > 0:
                 print(f"⚠️  WARNING: Found {errors.group(1)} errors!")
                 return False
-        
+
         print("✓ Scrub completed without errors")
         return True
-        
+
     except subprocess.CalledProcessError as e:
         print(f"✗ Error during scrub: {e}")
         if e.stdout:
@@ -972,7 +973,7 @@ def run_scrub(mp_info, max_age_days=SCRUB_MAX_AGE_DAYS):
         return False
 
 
-    
+
 AUTO_BALANCE_LEVELS = [0, 5, 10, 15]
 SOFT_BALANCE_LEVELS = [0, 5, 10, 20, 30]
 FULL_BALANCE_LEVELS = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90]
@@ -983,11 +984,11 @@ def run_balance(mp_info, usage_steps):
     if not usage_steps:
         return True
     mountpoint = mp_info['target']
-    
+
     print(f"\n{'='*60}")
     print(f"Starting balance on: {mountpoint}")
     print(f"{'='*60}")
-    
+
     for prefix in ('-dusage=', '-musage='):
         for level in usage_steps:
             opt = f"{prefix}{level}"
@@ -1008,7 +1009,7 @@ def run_balance(mp_info, usage_steps):
                 if e.stderr:
                     print(f"Stderr: {e.stderr}")
                 return False
-    
+
     print(f"\n✓ All balance operations completed for {mountpoint}")
     return True
 
@@ -1092,32 +1093,33 @@ def main():
     mode = "Dry-run (commands will be echoed)" if args.no_act else "Live execution"
     print(f"Mode: {mode}")
     print("="*60)
-    
+
     # Check root privileges
     if not args.test_debug:
         if not check_root():
             sys.exit(1)
-    
+
     # Get btrfs mountpoints
     mountpoints = get_btrfs_mountpoints()
     journal_text = fetch_btrfs_journal()
-    
+
     if not mountpoints:
         print("No mounted Btrfs partitions found.")
         sys.exit(0)
-    
+
     print(f"\nFound {len(mountpoints)} unique Btrfs partitions:")
     for mp in mountpoints:
         print(f"  - {mp['target']} ({mp['source']}) UUID: {mp.get('uuid', 'N/A')}")
-    
+
     # Process each mountpoint
     scrub_ok = True
+    errors_in_volumes = set()
     for mp_info in mountpoints:
         # Check if shutdown is in progress
         if is_shutdown_in_progress():
             print("\n⚠️  System shutdown detected! Exiting gracefully...")
             sys.exit(0)
-        
+
         # if the previous scrub had problems, maybe host is shutting down,
         # or disks have a problem... let's wait a bit
         if not scrub_ok:
@@ -1128,7 +1130,7 @@ def main():
         uuid = mp_info.get('uuid', 'unknown')
         target = mp_info['target']
         source = mp_info['source']
-    
+
         print(f"\n{'='*60}")
         print(f"Working on: {target}")
         print(f"Device: {source}")
@@ -1147,7 +1149,7 @@ def main():
             log_format=args.log_format,
             rotate_size=args.log_rotate,
         )
-            
+
         _, metadata_info, data_info = metadata_allocation_info(
             target,
             uuid=uuid,
@@ -1171,7 +1173,7 @@ def main():
                 args.log_format,
                 args.log_rotate,
             )
-            
+
             # Run scrub
             scrub_ok = run_scrub(mp_info, max_age_days=scrub_max_age_days)
             # If scrub is ok, run balance
@@ -1229,6 +1231,7 @@ def main():
                         rotate_size=args.log_rotate,
                     )
             else:
+                errors_in_volumes.add(mountpoint)
                 message = f"Balance skipped for {target} due to scrub errors"
                 print(f"\n⚠️  {message}")
                 now, host = _now_host()
@@ -1241,11 +1244,13 @@ def main():
                 )
         finally:
             monitor.stop()
-    
+
     print("\n" + "="*60)
     print("Maintenance completed")
     print("="*60)
 
+
+
 if __name__ == "__main__":
     main()
- 
+
