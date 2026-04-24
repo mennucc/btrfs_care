@@ -20,6 +20,7 @@ import threading
 import socket
 import shutil
 import smtplib
+import fcntl
 from datetime import datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
@@ -28,6 +29,7 @@ from pathlib import Path
 SCRUB_MAX_AGE_DAYS = 50  # Skip scrub if last one was less than this many days ago
 JOURNAL_MAX_LINES = 2000  # Kernel log lines to inspect for Btrfs errors
 AUTO_BALANCE_THRESHOLD_DEFAULT = 15.0  # Percent free threshold for --balance=auto
+BTRFS_CARE_LOCK_FILE = Path('/run/lock/btrfs_care.lock')
 
 NOACT = []
 
@@ -71,6 +73,49 @@ def _find_fakebin_dir():
             if (candidate / 'btrfs').exists():
                 return candidate
     return None
+
+
+def _lock_file_path(test_debug=False):
+    override = os.environ.get('BTRFS_CARE_LOCK_FILE')
+    if override:
+        return Path(override)
+    if test_debug:
+        return Path('/tmp/btrfs_care.test.lock')
+    return BTRFS_CARE_LOCK_FILE
+
+
+def _acquire_single_instance_lock(test_debug=False):
+    lock_path = _lock_file_path(test_debug)
+    lock_fd = None
+    try:
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        lock_fd = lock_path.open('a+')
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        if lock_fd:
+            lock_fd.close()
+        print(f"⚠️  Another btrfs_care instance is already running (lock: {lock_path}).")
+        return False
+    except OSError as exc:
+        if lock_fd:
+            lock_fd.close()
+        print(f"⚠️  Could not acquire btrfs_care lock {lock_path}: {exc}")
+        return None
+
+    lock_fd.seek(0)
+    lock_fd.truncate()
+    lock_fd.write(f"{os.getpid()}\n")
+    lock_fd.flush()
+    return lock_fd
+
+
+def _release_single_instance_lock(lock_fd):
+    if not lock_fd:
+        return
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_UN)
+    finally:
+        lock_fd.close()
 
 
 def parse_args():
@@ -1184,6 +1229,19 @@ def main():
         if not check_root():
             sys.exit(1)
 
+    lock_fd = _acquire_single_instance_lock(args.test_debug)
+    if lock_fd is False:
+        sys.exit(0)
+    if lock_fd is None:
+        sys.exit(1)
+
+    try:
+        _main_locked(args, scrub_max_age_days, auto_balance_threshold, log)
+    finally:
+        _release_single_instance_lock(lock_fd)
+
+
+def _main_locked(args, scrub_max_age_days, auto_balance_threshold, log):
     # Get btrfs mountpoints
     mountpoints = get_btrfs_mountpoints()
     journal_text = fetch_btrfs_journal()

@@ -126,7 +126,7 @@ To notify an administrator when Btrfs events are found, pass `--email-to ADDRESS
 A growing test suite covers both the parser helpers and an end-to-end CLI run against the `fakebin/` fixtures. Run everything with:
 
 ```bash
-python3 -m unittest tests.test_journal tests.test_cli tests.test_email
+python3 -m unittest tests.test_journal tests.test_cli tests.test_email tests.test_lock
 ```
 
 The CLI tests invoke `python3 btrfs_care --test-debug` under the hood, so they don’t need sudo or live disks. Add more cases alongside these whenever you touch logging, argument parsing, or fixture behavior.
@@ -265,6 +265,8 @@ Add to root's crontab (`sudo crontab -e`):
 ### Systemd Timer
 
 Copy the service/timer definitions from `systemd/btrfs_care.service` and `systemd/btrfs_care.timer` into `/etc/systemd/system/`. The service runs `btrfs_care --log /var/log/btrfs_care.log --log-rotate 10MiB --email-to root`; adjust thresholds, log format, rotation strategy, or notification recipient as needed.
+
+The script also takes an advisory lock (`/run/lock/btrfs_care.lock`) before scanning filesystems, so a timer, cron job, manual systemd start, or direct CLI invocation cannot run a second maintenance cycle in parallel. A second invocation exits after reporting that another instance is already running.
 
 Enable and start:
 
