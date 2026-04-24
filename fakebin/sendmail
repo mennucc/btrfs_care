@@ -1,0 +1,16 @@
+#!/bin/bash
+
+set -euo pipefail
+
+if [ -z "${BTRFS_CARE_FAKE_SENDMAIL_OUT:-}" ]; then
+    echo "fake sendmail: BTRFS_CARE_FAKE_SENDMAIL_OUT is not set" >&2
+    exit 64
+fi
+
+cat > "$BTRFS_CARE_FAKE_SENDMAIL_OUT"
+
+if [ -n "${BTRFS_CARE_FAKE_SENDMAIL_ARGS:-}" ]; then
+    printf '%s\n' "$@" > "$BTRFS_CARE_FAKE_SENDMAIL_ARGS"
+fi
+
+exit "${BTRFS_CARE_FAKE_SENDMAIL_EXIT:-0}"
