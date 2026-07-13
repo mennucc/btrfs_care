@@ -30,6 +30,7 @@ SCRUB_MAX_AGE_DAYS = 50  # Skip scrub if last one was less than this many days a
 JOURNAL_MAX_LINES = 2000  # Kernel log lines to inspect for Btrfs errors
 AUTO_BALANCE_THRESHOLD_DEFAULT = 15.0  # Percent free threshold for --balance=auto
 BTRFS_CARE_LOCK_FILE = Path('/run/lock/btrfs_care.lock')
+SCRUB_STATUS_TIMEOUT_SECONDS = 30
 
 NOACT = []
 
@@ -939,7 +940,8 @@ def parse_scrub_status(mountpoint):
             capture_output=True,
             text=True,
             check=True,
-            env=env
+            env=env,
+            timeout=SCRUB_STATUS_TIMEOUT_SECONDS,
         )
 
         status_text = result.stdout
@@ -992,6 +994,13 @@ def parse_scrub_status(mountpoint):
         #print(json.dumps(info,indent=2,default=str))
         return info
 
+    except subprocess.TimeoutExpired:
+        print(
+            f"✗ Timed out after {SCRUB_STATUS_TIMEOUT_SECONDS} seconds while "
+            f"reading scrub status on {mountpoint}."
+        )
+        print("  Skipping scrub and balance for this filesystem; inspect kernel logs first.")
+        return None
     except subprocess.CalledProcessError as e:
         print(f"✗ Error when reading scrub status on {mountpoint} : {e}")
         if e.stderr:

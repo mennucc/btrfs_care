@@ -126,7 +126,7 @@ To notify an administrator when Btrfs events are found, pass `--email-to ADDRESS
 A growing test suite covers both the parser helpers and an end-to-end CLI run against the `fakebin/` fixtures. Run everything with:
 
 ```bash
-python3 -m unittest tests.test_journal tests.test_cli tests.test_email tests.test_lock
+python3 -m unittest tests.test_journal tests.test_cli tests.test_email tests.test_lock tests.test_scrub
 ```
 
 The CLI tests invoke `python3 btrfs_care --test-debug` under the hood, so they don’t need sudo or live disks. Add more cases alongside these whenever you touch logging, argument parsing, or fixture behavior.
