@@ -328,6 +328,9 @@ MIT License - feel free to use and modify as needed.
 
 ## Credits
 
-Copyright (c) 2025 A C G Mennucci
+Copyright (c) 2025-26 A C G Mennucci
 
-Developed collaboratively with Claude AI (Anthropic) and Codex (OpenAI).
+Acknowledgements
+----------------
+Developed with Wing by [Wingware](http://wingware.com/).
+Debugging and enhancements assisted by Claude Code (Anthropic) and Codex (OpenAI).
