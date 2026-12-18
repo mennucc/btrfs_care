@@ -1,3 +1,13 @@
+btrfs-care (0.4.0) unstable; urgency=medium
+
+  * Prevent concurrent maintenance runs with an advisory lock.
+  * Apply a 30-second timeout to scrub status queries.
+  * Record failed balance operations as errors, include the affected volume
+    in the email summary, and continue with the remaining volumes.
+  * Update copyright and acknowledgements.
+
+ -- A Mennucc1 <mennucc1@debian.org>  Fri, 18 Dec 2026 13:55:44 +0100
+
 btrfs-care (0.3) unstable; urgency=medium
 
   * add --email-to option
