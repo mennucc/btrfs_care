@@ -113,6 +113,13 @@ case "$subcmd" in
         ;;
     esac
     ;;
+  balance)
+    [ "${1:-}" = "start" ] || fail "unsupported balance action ${1:-}"
+    target=${@: -1}
+    if [ "$target" = "${BTRFS_CARE_FAKE_BALANCE_FAIL_TARGET:-}" ]; then
+        fail "simulated balance failure on $target"
+    fi
+    ;;
   scrub)
     action=${1:-}
     [ -n "$action" ] || fail "missing scrub action"

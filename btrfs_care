@@ -1362,11 +1362,17 @@ def _main_locked(args, scrub_max_age_days, auto_balance_threshold, log):
                         skip_reason = f"Skipping balance for {target} ({auto_reason})"
 
                 if usage_steps:
-                    run_balance(mp_info, usage_steps)
+                    if run_balance(mp_info, usage_steps):
+                        entry_type = "done"
+                        summary = f"Maintenance completed for {target}"
+                    else:
+                        errors_in_volumes.add(mountpoint)
+                        entry_type = "error"
+                        summary = f"Balance failed for {target}"
                     now, host = _now_host()
                     _log_error_entry(
-                        entry={"timestamp": now, "host": host, "device": target, "type": "done"},
-                        summary=f"Maintenance completed for {target}",
+                        entry={"timestamp": now, "host": host, "device": target, "type": entry_type},
+                        summary=summary,
                         log=log,
                         log_format=args.log_format,
                         rotate_size=args.log_rotate,
